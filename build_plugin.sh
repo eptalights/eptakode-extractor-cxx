@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-cd /gimple_extractor
+cd /extractor_cxx
 make clean
 make
 make check

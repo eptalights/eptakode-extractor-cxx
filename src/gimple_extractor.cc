@@ -2,6 +2,8 @@
 
 #include "gcc-plugin.h"
 #include "plugin-version.h"
+#include "tree.h"
+#include "tree-pretty-print.h"
 
 #include <algorithm>
 #include <sys/types.h>
@@ -20,7 +22,7 @@
 int plugin_is_GPL_compatible;
 
 std::string config_data_format = "msgpack";
-std::string config_output_path = "eptalights_code_extract_output_cxx/";
+std::string config_output_path = "eptalights_extract_output_cxx/";
 std::string config_source_path = ".";
 std::vector<std::string> config_skip_functions;
 
@@ -56,6 +58,19 @@ static const char *type_as_string(tree type) {
 }
 
 
+static void gimple_logger(const char *fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+
+    fprintf(stderr, "[Gimple-Extractor] ");
+    vfprintf(stderr, fmt, args);
+    fprintf(stderr, "\n");
+
+    va_end(args);
+}
+
+
 struct gimple_extractor_pass : gimple_opt_pass
 {
     gimple_extractor_pass (gcc::context *ctx)
@@ -72,6 +87,8 @@ struct gimple_extractor_pass : gimple_opt_pass
         function_data_t fn_data;
         fn_data.fn_name = function_name (fun);
         fn_data.fn_unique_id = "::" + fn_data.fn_name;
+
+        gimple_logger("=> %s", fn_data.fn_name.c_str());
 
         {
             expanded_location xloc
@@ -103,9 +120,6 @@ struct gimple_extractor_pass : gimple_opt_pass
 
         if (contains_string(config_skip_functions, fn_data.fn_name) == true)
             return 0;
-
-        std::cout << "[gimple-extractor] processing ... [" << fn_data.fn_filename << "] -- "
-                  << fn_data.fn_name << std::endl;
 
         // function tree data
         {
@@ -187,7 +201,15 @@ struct gimple_extractor_pass : gimple_opt_pass
 
                         // function arg hash for uniquely identify
                         // function overloading
-                        const char *arg_name = IDENTIFIER_POINTER(DECL_NAME(arg));
+                        const char *arg_name = nullptr;
+
+                        tree arg_name_tree = DECL_NAME(arg);
+
+                        if (arg_name_tree != NULL_TREE &&
+                            TREE_CODE(arg_name_tree) == IDENTIFIER_NODE) {
+                            arg_name = IDENTIFIER_POINTER(arg_name_tree);
+                        }
+
                         tree arg_type = TREE_TYPE(arg);
 
                         std::string arg_name_str = arg_name ? arg_name : "(unnamed)";
@@ -253,8 +275,8 @@ struct gimple_extractor_pass : gimple_opt_pass
 
                                 get_tree_data_values (TREE_TYPE (name),
                                                       dvalues);
-                                tvalue.values = dvalues;
 
+                                tvalue.values = dvalues;
                                 var.var_type = tvalue;
                             }
 
@@ -329,9 +351,6 @@ struct gimple_extractor_pass : gimple_opt_pass
 
         write_function_to_file (fn_data.fn_filename, fn_data.fn_name,
                                 fn_data.fn_unique_id, fn_extract_dump);
-
-        std::cout << "[gimple-extractor] done ... [" << fn_data.fn_filename << "] -- "
-                  << fn_data.fn_name << std::endl;
 
         return 0;
     }
@@ -1333,7 +1352,13 @@ op_symbol (const_tree op)
 
 void
 get_tree_data_values (tree node, std::vector<data_value_t> &dvalues)
-{
+{   
+    // print_generic_expr(stderr, node, TDF_NONE);
+    // fprintf(stderr, "\n");
+
+    // fprintf(stderr, "[Eptalights] tree_code: %s\n", get_tree_code_name(TREE_CODE(node)));
+    // fprintf(stderr, "\n");
+
     data_value_t dvalue;
     get_basic_tree_node_info (node, dvalue);
 
@@ -1724,8 +1749,10 @@ get_tree_data_values (tree node, std::vector<data_value_t> &dvalues)
                 for (tmp = node; TREE_CODE (tmp) == ARRAY_TYPE;
                      tmp = TREE_TYPE (tmp))
                     {
-                        get_tree_data_values (TYPE_DOMAIN (tmp),
-                                              complex_dvalues);
+                        tree dom = TYPE_DOMAIN(tmp);
+                        if (dom)
+                            get_tree_data_values (dom,
+                                                  complex_dvalues);
                     }
 
                 append_complex_value (dvalues, dvalue, complex_dvalues);
@@ -1846,16 +1873,26 @@ get_tree_data_values (tree node, std::vector<data_value_t> &dvalues)
                     }
                 else
                     {
-                        wide_int val = wi::to_wide (node);
+                        wide_int val = wi::to_wide(node);
+                        tree type = TREE_TYPE(node);
 
-                        if (wi::neg_p (val, TYPE_SIGN (TREE_TYPE (node))))
-                            {
-                                ppp_minus (complex_dvalues, dvalue);
-                                val = -val;
-                            }
-                        char *buf = NULL;
-                        print_hex (val, buf);
-                        ppp_string (complex_dvalues, dvalue, std::string (buf));
+                        if (type != NULL_TREE &&
+                            wi::neg_p(val, TYPE_SIGN(type)))
+                        {
+                            ppp_minus(complex_dvalues, dvalue);
+                            val = -val;
+                        }
+
+                        char buf[128] = {0};
+
+                        print_hex(val, buf);
+
+                        ppp_string(
+                            complex_dvalues,
+                            dvalue,
+                            std::string(buf)
+                        );
+
                     }
                 if (!(POINTER_TYPE_P (TREE_TYPE (node))
                       || (TYPE_PRECISION (TREE_TYPE (node))
@@ -2134,6 +2171,7 @@ get_tree_data_values (tree node, std::vector<data_value_t> &dvalues)
         case NAMESPACE_DECL:
         case NAMELIST_DECL:
             {
+
                 std::vector<data_value_t> complex_dvalues;
                 dump_decl_name (node, complex_dvalues, dvalue);
                 append_complex_value (dvalues, dvalue, complex_dvalues);

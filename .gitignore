@@ -32,5 +32,17 @@
 *.app
 
 bin/*
+output/*
 
 .DS_Store
+
+# Ignore everything under apps
+/projects/**
+
+# But keep the directory itself
+!/projects/
+
+# Keep the README
+!/projects/README.md
+!/projects/README_with_docker.md
+!/projects/README_without_docker.md
