@@ -3,7 +3,7 @@
 using namespace msgpack11;
 
 MsgPack
-data_value_to_msgpack_object (data_value_t &dvalue)
+data_value_to_msgpack_object (const data_value_t &dvalue)
 {
     MsgPack stmt_data_msgpack;
 
@@ -43,7 +43,7 @@ data_value_to_msgpack_object (data_value_t &dvalue)
 }
 
 MsgPack
-tree_value_to_msgpack_object (tree_value_t &tvalue)
+tree_value_to_msgpack_object (const tree_value_t &tvalue)
 {
     std::vector<MsgPack> dvalues;
 
@@ -56,7 +56,7 @@ tree_value_to_msgpack_object (tree_value_t &tvalue)
 }
 
 MsgPack
-tree_values_to_msgpack_object (std::vector<tree_value_t> &tvalues)
+tree_values_to_msgpack_object (const std::vector<tree_value_t> &tvalues)
 {
     std::vector<MsgPack> tvalues_msgpack;
 
@@ -69,7 +69,7 @@ tree_values_to_msgpack_object (std::vector<tree_value_t> &tvalues)
 }
 
 MsgPack
-stmt_data_to_msgpack_object (gimple_stmt_data &stmt_data)
+stmt_data_to_msgpack_object (const gimple_stmt_data &stmt_data)
 {
     MsgPack stmt_data_msgpack = MsgPack::object{
         { "gimple_code", stmt_data.gimple_stmt_code_str },
@@ -90,7 +90,7 @@ stmt_data_to_msgpack_object (gimple_stmt_data &stmt_data)
 }
 
 MsgPack
-stmts_data_to_msgpack_object (std::vector<gimple_stmt_data> &stmts_data)
+stmts_data_to_msgpack_object (const std::vector<gimple_stmt_data> &stmts_data)
 {
     std::vector<MsgPack> stmt_data_lst;
     for (auto &stmt_data : stmts_data)
@@ -101,7 +101,7 @@ stmts_data_to_msgpack_object (std::vector<gimple_stmt_data> &stmts_data)
 }
 
 MsgPack
-get_stmt_data_args_msgpack (gimple_stmt_data &stmt_data)
+get_stmt_data_args_msgpack (const gimple_stmt_data &stmt_data)
 {
     MsgPack data_args;
 
@@ -355,7 +355,7 @@ get_stmt_data_args_msgpack (gimple_stmt_data &stmt_data)
 }
 
 MsgPack
-gimple_phi_data_to_msgpack_object (gimple_phi_t &phis_data)
+gimple_phi_data_to_msgpack_object (const gimple_phi_t &phis_data)
 {
     std::vector<MsgPack> gimple_phi_rhs_list;
 
@@ -381,7 +381,7 @@ gimple_phi_data_to_msgpack_object (gimple_phi_t &phis_data)
 }
 
 MsgPack
-bb_data_to_msgpack_object (basicblock_t &bb_data)
+bb_data_to_msgpack_object (const basicblock_t &bb_data)
 {
     std::vector<MsgPack> phis;
 
@@ -398,7 +398,7 @@ bb_data_to_msgpack_object (basicblock_t &bb_data)
 }
 
 MsgPack
-fn_arg_variable_to_msgpack_object (fn_arg_variable_t var)
+fn_arg_variable_to_msgpack_object (const fn_arg_variable_t &var)
 {
     return MsgPack::object{
         { "arg", tree_value_to_msgpack_object (var.arg) },
@@ -412,7 +412,7 @@ fn_arg_variable_to_msgpack_object (fn_arg_variable_t var)
 }
 
 MsgPack
-fn_arg_variables_to_msgpack_object (std::vector<fn_arg_variable_t> vars)
+fn_arg_variables_to_msgpack_object (const std::vector<fn_arg_variable_t> &vars)
 {
     std::vector<MsgPack> vars_msgpack;
 
@@ -425,7 +425,7 @@ fn_arg_variables_to_msgpack_object (std::vector<fn_arg_variable_t> vars)
 }
 
 MsgPack
-local_variable_to_msgpack_object (fn_local_variable_t var)
+local_variable_to_msgpack_object (const fn_local_variable_t &var)
 {
     return MsgPack::object{ { "arg", tree_value_to_msgpack_object (var.arg) },
                             { "var_declaration", tree_value_to_msgpack_object (
@@ -433,7 +433,7 @@ local_variable_to_msgpack_object (fn_local_variable_t var)
 }
 
 MsgPack
-local_variables_to_msgpack_object (std::vector<fn_local_variable_t> vars)
+local_variables_to_msgpack_object (const std::vector<fn_local_variable_t> &vars)
 {
     std::vector<MsgPack> vars_msgpack;
 
@@ -446,7 +446,7 @@ local_variables_to_msgpack_object (std::vector<fn_local_variable_t> vars)
 }
 
 MsgPack
-fn_ssa_variable_to_msgpack_object (fn_ssa_variable_t var)
+fn_ssa_variable_to_msgpack_object (const fn_ssa_variable_t &var)
 {
     return MsgPack::object{ { "arg", tree_value_to_msgpack_object (var.arg) },
                             { "var_type",
@@ -454,7 +454,7 @@ fn_ssa_variable_to_msgpack_object (fn_ssa_variable_t var)
 }
 
 MsgPack
-fn_ssa_variables_to_msgpack_object (std::vector<fn_ssa_variable_t> vars)
+fn_ssa_variables_to_msgpack_object (const std::vector<fn_ssa_variable_t> &vars)
 {
     std::vector<MsgPack> vars_msgpack;
 
@@ -467,7 +467,7 @@ fn_ssa_variables_to_msgpack_object (std::vector<fn_ssa_variable_t> vars)
 }
 
 MsgPack
-function_data_to_msgpack_object (function_data_t &fn_data)
+function_data_to_msgpack_object (const function_data_t &fn_data)
 {
     MsgPack data_msgpack = MsgPack::object{
         { "fn_name", fn_data.fn_name },

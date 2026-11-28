@@ -3,7 +3,7 @@
 using namespace json11;
 
 Json
-data_value_to_json_object (data_value_t &dvalue)
+data_value_to_json_object (const data_value_t &dvalue)
 {
     Json stmt_data_json;
 
@@ -51,7 +51,7 @@ data_value_to_json_object (data_value_t &dvalue)
 }
 
 Json
-tree_value_to_json_object (tree_value_t &tvalue)
+tree_value_to_json_object (const tree_value_t &tvalue)
 {
     std::vector<Json> dvalues;
 
@@ -64,7 +64,7 @@ tree_value_to_json_object (tree_value_t &tvalue)
 }
 
 Json
-tree_values_to_json_object (std::vector<tree_value_t> &tvalues)
+tree_values_to_json_object (const std::vector<tree_value_t> &tvalues)
 {
     std::vector<Json> tvalues_json;
 
@@ -77,7 +77,7 @@ tree_values_to_json_object (std::vector<tree_value_t> &tvalues)
 }
 
 Json
-stmt_data_to_json_object (gimple_stmt_data &stmt_data)
+stmt_data_to_json_object (const gimple_stmt_data &stmt_data)
 {
     Json stmt_data_json = Json::object{
         // { "function_name",                   stmt_data.function_name },
@@ -103,7 +103,7 @@ stmt_data_to_json_object (gimple_stmt_data &stmt_data)
 }
 
 Json
-stmts_data_to_json_object (std::vector<gimple_stmt_data> &stmts_data)
+stmts_data_to_json_object (const std::vector<gimple_stmt_data> &stmts_data)
 {
     std::vector<Json> stmt_data_lst;
     for (auto &stmt_data : stmts_data)
@@ -114,7 +114,7 @@ stmts_data_to_json_object (std::vector<gimple_stmt_data> &stmts_data)
 }
 
 Json
-get_stmt_data_args_json (gimple_stmt_data &stmt_data)
+get_stmt_data_args_json (const gimple_stmt_data &stmt_data)
 {
     Json data_args;
 
@@ -367,7 +367,7 @@ get_stmt_data_args_json (gimple_stmt_data &stmt_data)
 }
 
 Json
-gimple_phi_data_to_json_object (gimple_phi_t &phis_data)
+gimple_phi_data_to_json_object (const gimple_phi_t &phis_data)
 {
     std::vector<Json> gimple_phi_rhs_list;
 
@@ -393,7 +393,7 @@ gimple_phi_data_to_json_object (gimple_phi_t &phis_data)
 }
 
 Json
-bb_data_to_json_object (basicblock_t &bb_data)
+bb_data_to_json_object (const basicblock_t &bb_data)
 {
     std::vector<Json> phis;
 
@@ -410,7 +410,7 @@ bb_data_to_json_object (basicblock_t &bb_data)
 }
 
 Json
-fn_arg_variable_to_json_object (fn_arg_variable_t var)
+fn_arg_variable_to_json_object (const fn_arg_variable_t &var)
 {
     return Json::object{
         { "arg", tree_value_to_json_object (var.arg) },
@@ -422,7 +422,7 @@ fn_arg_variable_to_json_object (fn_arg_variable_t var)
 }
 
 Json
-fn_arg_variables_to_json_object (std::vector<fn_arg_variable_t> vars)
+fn_arg_variables_to_json_object (const std::vector<fn_arg_variable_t> &vars)
 {
     std::vector<Json> vars_json;
 
@@ -435,7 +435,7 @@ fn_arg_variables_to_json_object (std::vector<fn_arg_variable_t> vars)
 }
 
 Json
-local_variable_to_json_object (fn_local_variable_t var)
+local_variable_to_json_object (const fn_local_variable_t &var)
 {
     return Json::object{ { "arg", tree_value_to_json_object (var.arg) },
                          { "var_declaration",
@@ -443,7 +443,7 @@ local_variable_to_json_object (fn_local_variable_t var)
 }
 
 Json
-local_variables_to_json_object (std::vector<fn_local_variable_t> vars)
+local_variables_to_json_object (const std::vector<fn_local_variable_t> &vars)
 {
     std::vector<Json> vars_json;
 
@@ -456,7 +456,7 @@ local_variables_to_json_object (std::vector<fn_local_variable_t> vars)
 }
 
 Json
-fn_ssa_variable_to_json_object (fn_ssa_variable_t var)
+fn_ssa_variable_to_json_object (const fn_ssa_variable_t &var)
 {
     return Json::object{ { "arg", tree_value_to_json_object (var.arg) },
                          { "var_type",
@@ -464,7 +464,7 @@ fn_ssa_variable_to_json_object (fn_ssa_variable_t var)
 }
 
 Json
-fn_ssa_variables_to_json_object (std::vector<fn_ssa_variable_t> vars)
+fn_ssa_variables_to_json_object (const std::vector<fn_ssa_variable_t> &vars)
 {
     std::vector<Json> vars_json;
 
@@ -490,7 +490,7 @@ fn_ssa_variables_to_json_object (std::vector<fn_ssa_variable_t> vars)
 // }
 
 Json
-function_data_to_json_object (function_data_t &fn_data)
+function_data_to_json_object (const function_data_t &fn_data)
 {
     Json data_json = Json::object{
         { "fn_name", fn_data.fn_name },

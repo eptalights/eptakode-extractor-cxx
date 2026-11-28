@@ -6,18 +6,18 @@
 #include <vector>
 
 std::string
-function_to_string_dump (std::vector<gimple_stmt_data> &stmt_data_list,
-                         std::vector<basicblock_t> &basic_block_list,
-                         function_data_t &fn_data, std::string data_format);
+function_to_string_dump (const std::vector<gimple_stmt_data> &stmt_data_list,
+                         const std::vector<basicblock_t> &basic_block_list,
+                         const function_data_t &fn_data, const std::string &data_format);
 
 std::string
-function_to_string_dump_json (std::vector<gimple_stmt_data> &stmt_data_list,
-                              std::vector<basicblock_t> &basic_block_list,
-                              function_data_t &fn_data);
+function_to_string_dump_json (const std::vector<gimple_stmt_data> &stmt_data_list,
+                               const std::vector<basicblock_t> &basic_block_list,
+                               const function_data_t &fn_data);
 
 std::string
-function_to_string_dump_msgpack (std::vector<gimple_stmt_data> &stmt_data_list,
-                                 std::vector<basicblock_t> &basic_block_list,
-                                 function_data_t &fn_data);
+function_to_string_dump_msgpack (const std::vector<gimple_stmt_data> &stmt_data_list,
+                                 const std::vector<basicblock_t> &basic_block_list,
+                                 const function_data_t &fn_data);
 
 #endif

@@ -8,7 +8,6 @@
 #include <string>
 #include <sys/stat.h>
 #include <sys/types.h>
-#include <unistd.h>
 #include <vector>
 
 #ifdef _WIN32
@@ -16,11 +15,6 @@
 #else
 #include <limits.h>
 #include <stdlib.h>
-#endif
-
-#ifdef _WIN32
-#include <windows.h>
-#else
 #include <unistd.h>
 #endif
 
@@ -39,7 +33,7 @@ bool starts_with_char (const std::string &str, char ch);
 std::string
 get_full_path (const std::string &relative_path, bool throw_on_error)
 {
-    char full_path[PATH_MAX];
+    char full_path[PATH_MAX] = {0};
 #ifdef _WIN32
     if (GetFullPathName (relative_path.c_str (), MAX_PATH, full_path, nullptr)
         == 0)
@@ -49,6 +43,7 @@ get_full_path (const std::string &relative_path, bool throw_on_error)
                     throw std::runtime_error (
                         "Error retrieving full path on Windows");
                 }
+            return std::string ();
         }
 #else
     if (realpath (relative_path.c_str (), full_path) == nullptr)
@@ -58,6 +53,7 @@ get_full_path (const std::string &relative_path, bool throw_on_error)
                     throw std::runtime_error (
                         "Error retrieving full path on POSIX");
                 }
+            return std::string ();
         }
 #endif
     return std::string (full_path);

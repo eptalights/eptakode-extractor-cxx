@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+# Usage:
+#
+#   export EPTAKODE_PLUGIN="/extractor_cxx/bin/eptakode_extractor_cxx.so"
+#   export EPTAKODE_SOURCE="/extractor_cxx/projects/project-name"
+#   export EPTAKODE_OUTPUT="/extractor_cxx/output/project-name"
+#
+#   /extractor_cxx/bin/gcc-eptakode <gcc arguments>
+
+exec /usr/local/bin/gcc \
+    -fplugin="$EPTAKODE_PLUGIN" \
+    -fplugin-arg-eptakode_extractor_cxx-source_path="$EPTAKODE_SOURCE" \
+    -fplugin-arg-eptakode_extractor_cxx-output_path="$EPTAKODE_OUTPUT" \
+    -fplugin-arg-eptakode_extractor_cxx-skip_functions="$EPTAKODE_SKIP_FUNCTIONS" \
+    "$@"

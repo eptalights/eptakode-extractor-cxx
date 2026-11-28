@@ -1,12 +1,10 @@
-#ifndef H_GIMPLE_EXTRACTOR
-#define H_GIMPLE_EXTRACTOR
+#ifndef H_GIMPLE_EXTRACTOR_
+#define H_GIMPLE_EXTRACTOR_
 
 
 #include <iostream>
 #include <vector>
-#include <map>
 #include <sstream>
-#include <iomanip>
 
 #include "gcc-plugin.h"
 
@@ -42,6 +40,10 @@
 
 #if (__GNUC__ > 13) || (__GNUC__ == 13 && __GNUC_MINOR__ >= 0)
     #define GCC_VERSION_13_OR_LATER
+#endif
+
+#if (__GNUC__ > 14) || (__GNUC__ == 14 && __GNUC_MINOR__ >= 0)
+    #define GCC_VERSION_14_OR_LATER
 #endif
 
 #endif
@@ -339,14 +341,52 @@ typedef struct _gimple_stmt_data
 
 } gimple_stmt_data;
 
+// ============================================================
+// Configuration
+// ============================================================
+struct Config {
+    std::string data_format = "msgpack";
+    std::string output_path = "eptakode_extract_output_cxx/";
+    std::string source_path = ".";
+    std::vector<std::string> skip_functions;
+
+    // Optional receipt: when `receipt_file` is set, one small JSON file is written
+    // at the end of every compile unit saying what was extracted (see
+    // write_receipt). `unit` is echoed into it (the caller says which source it is
+    // compiling). Not set = no receipt.
+    std::string receipt_file;
+    std::string unit;
+    std::string gcc_version;
+};
+
+// What this compile unit did, counted by the extraction pass.
+struct UnitStats {
+    int seen = 0;               // functions the pass ran on
+    int written = 0;            // functions written to the output
+    int skipped_outside = 0;    // not under source_path
+    int skipped_listed = 0;     // in skip_functions
+    int skipped_nofile = 0;     // no source file known
+    int failed = 0;             // extraction raised an error
+    std::vector<std::string> errors;  // first few messages ("function: message")
+};
+
+extern UnitStats unit_stats;
+
+void write_receipt();
+
+extern Config config;
+
+// ============================================================
+// Functions
+// ============================================================
+
 std::vector<int> getRangeVector(int start, int end);
 std::vector<std::string> readFileToVector(const std::string& filename);
 
-void write_function_to_file(std::string filename, std::string function_name, std::string function_unique_id, std::string function_extract_dump);
+void write_function_to_file(const std::string &filename, const std::string &function_name, const std::string &function_unique_id, const std::string &function_extract_dump);
 
 gimple_stmt_data gimple_tuple_to_stmt_data(gimple *g, int bb_index, std::vector<int> &bb_edges);
 const std::string bool_cast(const bool b);
-void gimple_tuple_args(gimple *g, gimple_stmt_data &stmt_data);
 void get_tree_data_values(tree node, std::vector<data_value_t> &dvalues);
 void append_simple_value(std::vector<data_value_t> &dvalues, data_value_t &dvalue, std::string value);
 void append_complex_value(std::vector<data_value_t> &dvalues, data_value_t &dvalue, std::vector<data_value_t> &complex_dvalues);
@@ -355,8 +395,10 @@ void ppp_tree_identifier(std::vector<data_value_t> &dvalues, data_value_t &dvalu
 void get_gimple_mem_ops (const gimple *gs, gimple_stmt_data &stmt_data);
 void gimple_tuple_arg_values(gimple *g, gimple_stmt_data &stmt_data);
 void print_declaration(tree t, std::vector<data_value_t> &dvalues, data_value_t &dvalue);
-
-gimple_phi_t dump_gimple_phi(const gphi *phi, basicblock_t &bb_data);
+void dump_decl_name(tree node, std::vector<data_value_t> &dvalues, data_value_t &dvalue);
+void print_call_name(tree node, std::vector<data_value_t> &dvalues, data_value_t &dvalue);
+gimple_phi_t dump_gimple_phi(const gphi *phi);
+void dump_gimple_phi(const gphi *phi, gimple_stmt_data &stmt_data);
 void dump_phi_nodes(basic_block bb, basicblock_t &bb_data);
 
 void dump_gimple_asm(const gasm *gs, gimple_stmt_data &stmt_data);
@@ -374,47 +416,55 @@ void dump_gimple_phi(const gphi *phi, gimple_stmt_data &stmt_data);
 std::vector<std::string> split_string_by_comma(const std::string& str);
 bool contains_string(const std::vector<std::string>& vec, const std::string& search_str);
 
-#define ppp_string(dvalues, dvalue, str) 	    append_simple_value(dvalues, dvalue, str);
-#define ppp_decimal_int(dvalues, dvalue, val) append_simple_value(dvalues, dvalue, std::to_string(val));
-#define ppp_space(dvalues, dvalue)            append_simple_value(dvalues, dvalue, " ");
-#define ppp_left_paren(dvalues, dvalue)       append_simple_value(dvalues, dvalue, "(");
-#define ppp_right_paren(dvalues, dvalue)      append_simple_value(dvalues, dvalue, ")");
-#define ppp_left_bracket(dvalues, dvalue)     append_simple_value(dvalues, dvalue, "[");
-#define ppp_right_bracket(dvalues, dvalue)    append_simple_value(dvalues, dvalue, "]");
-#define ppp_left_brace(dvalues, dvalue)       append_simple_value(dvalues, dvalue, "{");
-#define ppp_right_brace(dvalues, dvalue)      append_simple_value(dvalues, dvalue, "}");
-#define ppp_semicolon(dvalues, dvalue)        append_simple_value(dvalues, dvalue, ";");
-#define ppp_comma(dvalues, dvalue)            append_simple_value(dvalues, dvalue, ",");
-#define ppp_dot(dvalues, dvalue)              append_simple_value(dvalues, dvalue, ".");
-#define ppp_colon(dvalues, dvalue)            append_simple_value(dvalues, dvalue, ":");
-#define ppp_colon_colon(dvalues, dvalue)      append_simple_value(dvalues, dvalue, "::");
-#define ppp_arrow(dvalues, dvalue)            append_simple_value(dvalues, dvalue, "->");
-#define ppp_equal(dvalues, dvalue)            append_simple_value(dvalues, dvalue, "=");
-#define ppp_question(dvalues, dvalue)         append_simple_value(dvalues, dvalue, "?");
-#define ppp_bar(dvalues, dvalue)              append_simple_value(dvalues, dvalue, "|");
-#define ppp_bar_bar(dvalues, dvalue)          append_simple_value(dvalues, dvalue, "||");
-#define ppp_carret(dvalues, dvalue)           append_simple_value(dvalues, dvalue, "^");
-#define ppp_ampersand(dvalues, dvalue)        append_simple_value(dvalues, dvalue, "&");
-#define ppp_ampersand_ampersand(dvalues, dvalue) append_simple_value(dvalues, dvalue, "&&");
-#define ppp_less(dvalues, dvalue)             append_simple_value(dvalues, dvalue, "<");
-#define ppp_less_equal(dvalues, dvalue)       append_simple_value(dvalues, dvalue, "<=");
-#define ppp_greater(dvalues, dvalue)          append_simple_value(dvalues, dvalue, ">");
-#define ppp_greater_equal(dvalues, dvalue)    append_simple_value(dvalues, dvalue, ">=");
-#define ppp_plus(dvalues, dvalue)             append_simple_value(dvalues, dvalue, "+");
-#define ppp_minus(dvalues, dvalue)            append_simple_value(dvalues, dvalue, "-");
-#define ppp_star(dvalues, dvalue)             append_simple_value(dvalues, dvalue, "*");
-#define ppp_slash(dvalues, dvalue)            append_simple_value(dvalues, dvalue, "/");
-#define ppp_modulo(dvalues, dvalue)           append_simple_value(dvalues, dvalue, "%");
-#define ppp_exclamation(dvalues, dvalue)      append_simple_value(dvalues, dvalue, "!");
-#define ppp_complement(dvalues, dvalue)       append_simple_value(dvalues, dvalue, "~");
-#define ppp_quote(dvalues, dvalue)            append_simple_value(dvalues, dvalue, "\'");
-#define ppp_backquote(dvalues, dvalue)        append_simple_value(dvalues, dvalue, "`");
-#define ppp_doublequote(dvalues, dvalue)      append_simple_value(dvalues, dvalue, "\"");
-#define ppp_underscore(dvalues, dvalue)       append_simple_value(dvalues, dvalue, "_");
+inline void ppp_string(std::vector<data_value_t>& dvalues, data_value_t& dvalue, const std::string& str) {
+    append_simple_value(dvalues, dvalue, str);
+}
+template<typename T>
+inline void ppp_decimal_int(std::vector<data_value_t>& dvalues, data_value_t& dvalue, T val) {
+    append_simple_value(dvalues, dvalue, std::to_string(val));
+}
+inline void ppp_space(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, " "); }
+inline void ppp_left_paren(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "("); }
+inline void ppp_right_paren(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, ")"); }
+inline void ppp_left_bracket(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "["); }
+inline void ppp_right_bracket(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "]"); }
+inline void ppp_left_brace(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "{"); }
+inline void ppp_right_brace(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "}"); }
+inline void ppp_semicolon(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, ";"); }
+inline void ppp_comma(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, ","); }
+inline void ppp_dot(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "."); }
+inline void ppp_colon(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, ":"); }
+inline void ppp_colon_colon(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "::"); }
+inline void ppp_arrow(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "->"); }
+inline void ppp_equal(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "="); }
+inline void ppp_question(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "?"); }
+inline void ppp_bar(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "|"); }
+inline void ppp_bar_bar(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "||"); }
+inline void ppp_carret(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "^"); }
+inline void ppp_ampersand(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "&"); }
+inline void ppp_ampersand_ampersand(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "&&"); }
+inline void ppp_less(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "<"); }
+inline void ppp_less_equal(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "<="); }
+inline void ppp_greater(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, ">"); }
+inline void ppp_greater_equal(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, ">="); }
+inline void ppp_plus(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "+"); }
+inline void ppp_minus(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "-"); }
+inline void ppp_star(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "*"); }
+inline void ppp_slash(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "/"); }
+inline void ppp_modulo(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "%"); }
+inline void ppp_exclamation(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "!"); }
+inline void ppp_complement(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "~"); }
+inline void ppp_quote(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "\'"); }
+inline void ppp_backquote(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "`"); }
+inline void ppp_doublequote(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "\""); }
+inline void ppp_underscore(std::vector<data_value_t>& dvalues, data_value_t& dvalue) { append_simple_value(dvalues, dvalue, "_"); }
 
+inline void INDENT(std::vector<data_value_t>& dvalues, data_value_t& dvalue, int spc) {
+    if (spc > 0)
+        append_simple_value(dvalues, dvalue, std::string(spc, ' '));
+}
 
-#define DECL_IS_UNDECLARED_BUILTIN(DECL) \
-  (DECL_SOURCE_LOCATION (DECL) <= BUILTINS_LOCATION)
+// DECL_IS_UNDECLARED_BUILTIN is provided by GCC's tree.h — do not redefine
 
 #define TREE_CLOBBER_P(NODE) \
   (TREE_CODE (NODE) == CONSTRUCTOR && TREE_THIS_VOLATILE (NODE))
@@ -436,8 +486,25 @@ enum clobber_kind {
 };
 #endif
 
-
-#define INDENT(dvalues, dvalue, SPACE) do { \
-  int i; for (i = 0; i<SPACE; i++) ppp_space (dvalues, dvalue); } while (0)
+template <unsigned int N, typename T>
+inline void
+ppp_wide_integer (std::vector<data_value_t> &dvalues, data_value_t &dvalue,
+                  const poly_int_pod<N, T> &x)
+{
+    if (x.is_constant ())
+        append_simple_value (dvalues, dvalue, std::to_string (x.coeffs[0]));
+    else
+        {
+            ppp_left_bracket (dvalues, dvalue);
+            for (unsigned int i = 0; i < N; ++i)
+                {
+                    if (i != 0)
+                        ppp_comma (dvalues, dvalue);
+                    append_simple_value (dvalues, dvalue,
+                                         std::to_string (x.coeffs[i]));
+                }
+            ppp_right_bracket (dvalues, dvalue);
+        }
+}
 
 #endif

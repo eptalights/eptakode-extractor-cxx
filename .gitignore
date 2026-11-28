@@ -31,7 +31,6 @@
 *.out
 *.app
 
-bin/*
 output/*
 
 .DS_Store
@@ -46,3 +45,16 @@ output/*
 !/projects/README.md
 !/projects/README_with_docker.md
 !/projects/README_without_docker.md
+
+# Ignore everything under apps
+/bin/**
+
+# But keep the directory itself
+!/bin/
+
+# Keep the README
+!/bin/g++-eptakode
+!/bin/gcc-eptakode
+
+# FUSE leftovers (created when a file is replaced/deleted while still open)
+.fuse_hidden*
